@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ArrowLeft, Map as MapIcon, Info, ChevronDown, ChevronUp, Wine } from 'lucide-react';
+import { ArrowLeft, Map as MapIcon, Info, ChevronDown, ChevronUp, Wine, X, Grape } from 'lucide-react';
 import appellationsData from '../data/appellations.json';
+import type { Appellation } from '../types';
 
 import imgBordeaux from '../assets/maps/bordeaux.jpg';
 import imgRhone from '../assets/maps/rhone.jpg';
@@ -86,12 +87,20 @@ const regions = [
   },
 ];
 
+const getStyleBadgeClasses = (style: string) => {
+  if (style.includes('Rouge')) return 'bg-red-50 text-red-700 border-red-100';
+  if (style.includes('Rosé')) return 'bg-pink-50 text-pink-700 border-pink-100';
+  return 'bg-amber-50 text-amber-700 border-amber-100';
+};
+
 export default function Appellations() {
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
   const [filterStyle, setFilterStyle] = useState('Tous');
   const [showMap, setShowMap] = useState(false);
+  const [selectedAppellation, setSelectedAppellation] = useState<Appellation | null>(null);
 
-  const filteredAppellations = appellationsData.filter(app => {
+  const appellations = appellationsData as Appellation[];
+  const filteredAppellations = appellations.filter(app => {
     const matchRegion = app.region.toLowerCase() === selectedRegion;
     const matchStyle = filterStyle === 'Tous' || app.style.includes(filterStyle);
     return matchRegion && matchStyle;
@@ -129,7 +138,7 @@ export default function Appellations() {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500 pb-20">
       <div className="flex items-center justify-between">
-        <button onClick={() => { setSelectedRegion(null); setShowMap(false); }} className="flex items-center gap-2 text-vin-bordeaux font-bold text-sm bg-white px-4 py-2 rounded-full shadow-sm active:scale-95 transition-transform">
+        <button onClick={() => { setSelectedRegion(null); setShowMap(false); setSelectedAppellation(null); }} className="flex items-center gap-2 text-vin-bordeaux font-bold text-sm bg-white px-4 py-2 rounded-full shadow-sm active:scale-95 transition-transform">
           <ArrowLeft size={16} /> Retour
         </button>
         <h2 className="text-xl font-serif font-bold text-stone-800">{currentRegion?.nom}</h2>
@@ -184,18 +193,89 @@ export default function Appellations() {
 
       <div className="grid gap-4">
         {filteredAppellations.map((app) => (
-          <div key={app.nom} className="bg-white p-5 rounded-[28px] shadow-sm border border-stone-100">
+          <button
+            type="button"
+            key={app.nom}
+            onClick={() => setSelectedAppellation(app)}
+            className="w-full text-left bg-white p-5 rounded-[28px] shadow-sm border border-stone-100 transition-all active:scale-[0.98] hover:border-vin-bordeaux/20 cursor-pointer"
+          >
             <div className="flex justify-between items-start mb-2">
               <h4 className="font-bold text-stone-800 leading-tight">{app.nom}</h4>
-              <span className={`text-[9px] font-black uppercase px-2 py-1 rounded-md ml-2 shrink-0 ${app.style.includes('Rouge') ? 'bg-red-50 text-red-700' : app.style.includes('Blanc') ? 'bg-amber-50 text-amber-700' : 'bg-pink-50 text-pink-700'}`}>
+              <span className={`text-[9px] font-black uppercase px-2 py-1 rounded-md border ml-2 shrink-0 ${getStyleBadgeClasses(app.style)}`}>
                 {app.style}
               </span>
             </div>
-            <p className="text-[10px] text-vin-bordeaux/60 mb-3 uppercase tracking-[0.1em] font-black">{app.cepages}</p>
-            <p className="text-sm text-stone-500 leading-relaxed">{app.description}</p>
-          </div>
+            <p className="text-[10px] text-vin-bordeaux/60 mb-2 uppercase tracking-[0.1em] font-black">
+              {app.cepages.join(' • ')}
+            </p>
+            <p className="text-sm text-stone-500 leading-relaxed line-clamp-2">{app.description}</p>
+          </button>
         ))}
       </div>
+
+      {selectedAppellation && (
+        <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-stone-900/80 backdrop-blur-md p-4 transition-all overflow-y-auto">
+          <div className="absolute inset-0" onClick={() => setSelectedAppellation(null)} />
+
+          <div className="bg-white w-full max-w-md rounded-[40px] px-8 pb-8 pt-14 shadow-2xl relative animate-in slide-in-from-bottom-10 duration-500 max-h-[92vh] overflow-y-auto">
+            <button
+              type="button"
+              onClick={() => setSelectedAppellation(null)}
+              aria-label="Fermer"
+              className="absolute top-5 right-5 p-2 bg-stone-100 rounded-full text-stone-500 active:scale-90 z-20"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="mb-6 text-center">
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-vin-bordeaux mb-2 block">
+                {currentRegion?.nom || selectedAppellation.region}
+              </span>
+              <h3 className="text-3xl font-serif font-bold text-stone-800 mb-3">
+                {selectedAppellation.nom}
+              </h3>
+              <span className={`inline-block text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-full border ${getStyleBadgeClasses(selectedAppellation.style)}`}>
+                {selectedAppellation.style}
+              </span>
+            </div>
+
+            <div className="space-y-6">
+              <div>
+                <h4 className="text-[11px] font-black uppercase text-stone-400 mb-3 tracking-wider flex items-center gap-1.5">
+                  <Grape size={13} className="text-vin-bordeaux" /> Cépages principaux
+                </h4>
+                <div className="flex flex-wrap gap-2">
+                  {selectedAppellation.cepages.map((cepage) => (
+                    <span
+                      key={cepage}
+                      className="px-3 py-1.5 bg-stone-50 text-stone-700 rounded-xl text-xs font-semibold border border-stone-200 shadow-sm"
+                    >
+                      {cepage}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-5 bg-vin-beige/20 rounded-2xl border border-vin-bordeaux/5">
+                <span className="block text-[10px] font-black uppercase text-vin-bordeaux tracking-wider mb-2">
+                  Profil & Dégustation
+                </span>
+                <p className="text-sm text-stone-700 leading-relaxed">
+                  {selectedAppellation.description}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSelectedAppellation(null)}
+              className="w-full mt-8 py-4 bg-stone-900 text-white rounded-[24px] font-bold text-sm active:scale-95 transition-all shadow-lg"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
